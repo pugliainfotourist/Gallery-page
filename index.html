@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foto del tuo Tour - Sea Tour Gallipoli</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.75rem; font-weight: 700; color: white; }
+        .header p { color: #cffafe; margin-top: 0.5rem; font-size: 0.95rem; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+        /* Search form */
+        .search-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .search-card h2 { font-size: 1.2rem; margin-bottom: 1rem; color: #67e8f9; }
+        .form-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+        .form-group { flex: 1; min-width: 200px; }
+        .form-group label {
+            display: block; font-size: 0.85rem; color: #94a3b8;
+            margin-bottom: 0.4rem; font-weight: 500;
+        }
+        .form-group input {
+            width: 100%; padding: 0.75rem 1rem; border-radius: 0.5rem;
+            border: 1px solid #475569; background: #0f172a; color: white;
+            font-size: 1rem;
+        }
+        .form-group input:focus { outline: none; border-color: #06b6d4; box-shadow: 0 0 0 2px rgba(6,182,212,0.2); }
+        .btn-search {
+            padding: 0.75rem 2rem; background: #0891b2; color: white; border: none;
+            border-radius: 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; min-width: 160px;
+        }
+        .btn-search:hover { background: #0e7490; }
+        .btn-search:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Error / info messages */
+        .message {
+            padding: 1rem 1.5rem; border-radius: 0.75rem; margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+        .message.error { background: #7f1d1d; border: 1px solid #dc2626; color: #fecaca; }
+        .message.info { background: #1e3a5f; border: 1px solid #3b82f6; color: #bfdbfe; }
+
+        /* Album info */
+        .album-info {
+            background: #1e293b; border: 1px solid #334155; border-radius: 1rem;
+            padding: 1.5rem; margin-bottom: 1.5rem;
+        }
+        .album-info h2 { font-size: 1.3rem; color: white; margin-bottom: 0.5rem; }
+        .album-info .meta { color: #94a3b8; font-size: 0.9rem; }
+        .album-info .meta span { margin-right: 1rem; }
+        .album-actions { margin-top: 1rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .btn-download-all {
+            padding: 0.6rem 1.5rem; background: #059669; color: white; border: none;
+            border-radius: 0.5rem; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; display: flex; align-items: center; gap: 0.5rem;
+        }
+        .btn-download-all:hover { background: #047857; }
+
+        /* Photo grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 0.75rem;
+        }
+        @media (max-width: 640px) {
+            .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+        }
+        .gallery-item {
+            position: relative; border-radius: 0.75rem; overflow: hidden;
+            aspect-ratio: 1; cursor: pointer; border: 2px solid transparent;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .gallery-item:hover { border-color: #06b6d4; transform: scale(1.02); }
+        .gallery-item img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .gallery-item .video-badge {
+            position: absolute; top: 0.5rem; right: 0.5rem;
+            background: rgba(0,0,0,0.7); color: white; padding: 0.2rem 0.5rem;
+            border-radius: 0.25rem; font-size: 0.75rem;
+        }
+        .gallery-item .video-placeholder {
+            width: 100%; height: 100%; background: #0f172a;
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column; color: #64748b;
+        }
+        .gallery-item .video-placeholder svg { width: 3rem; height: 3rem; margin-bottom: 0.5rem; }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed; inset: 0; z-index: 1000;
+            background: rgba(0,0,0,0.95); display: flex;
+            align-items: center; justify-content: center;
+            padding: 1rem;
+        }
+        .lightbox-close {
+            position: absolute; top: 1rem; right: 1rem; z-index: 10;
+            background: none; border: none; color: white; font-size: 2rem;
+            cursor: pointer; padding: 0.5rem;
+        }
+        .lightbox-download {
+            position: absolute; top: 1rem; left: 1rem; z-index: 10;
+            background: rgba(255,255,255,0.15); border: none; color: white;
+            padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer;
+            font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;
+        }
+        .lightbox-download:hover { background: rgba(255,255,255,0.25); }
+        .lightbox-nav {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            background: rgba(255,255,255,0.1); border: none; color: white;
+            font-size: 2.5rem; padding: 0.5rem 1rem; cursor: pointer;
+            border-radius: 0.5rem;
+        }
+        .lightbox-nav:hover { background: rgba(255,255,255,0.2); }
+        .lightbox-nav.prev { left: 0.5rem; }
+        .lightbox-nav.next { right: 0.5rem; }
+        .lightbox img, .lightbox video {
+            max-width: 95vw; max-height: 90vh; object-fit: contain; border-radius: 0.5rem;
+        }
+        .lightbox-info {
+            position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.7); padding: 0.5rem 1.5rem; border-radius: 0.5rem;
+            color: #94a3b8; font-size: 0.85rem; white-space: nowrap;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            width: 2.5rem; height: 2.5rem; border: 3px solid #334155;
+            border-top-color: #06b6d4; border-radius: 50%;
+            animation: spin 0.8s linear infinite; margin: 3rem auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .footer {
+            text-align: center; padding: 2rem; color: #475569; font-size: 0.8rem;
+            margin-top: 2rem;
+        }
+        .footer a { color: #0891b2; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Foto del tuo Tour</h1>
+    <p>Rivivi i momenti del tuo tour in barca</p>
+</div>
+
+<div class="container">
+    <!-- Search form -->
+    <div class="search-card" id="searchCard">
+        <h2>Cerca le tue foto</h2>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="tourDate">Data del tour</label>
+                <input type="date" id="tourDate" />
+            </div>
+            <div class="form-group">
+                <label for="bookingCode">Codice prenotazione</label>
+                <input type="text" id="bookingCode" placeholder="Es. 123456" maxlength="10" />
+            </div>
+            <div>
+                <button class="btn-search" id="btnSearch" onclick="searchGallery()">
+                    Cerca foto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="messageArea"></div>
+    <div id="albumArea"></div>
+    <div id="galleryArea"></div>
+</div>
+
+<div id="lightbox" class="lightbox" style="display:none" onclick="closeLightbox(event)"></div>
+
+<div class="footer">
+    <p>&copy; 2026 Sea Tour Gallipoli &middot; <a href="https://www.seatourgallipoli.it" target="_blank">www.seatourgallipoli.it</a></p>
+</div>
+
+<script>
+    // Configuration
+    const SUPABASE_URL = 'https://okehfnlwahhqhmjejcfy.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rZWhmbmx3YWhocWhtamVqY2Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkyODk3NzEsImV4cCI6MjA1NDg2NTc3MX0.xz9MVVxvASFz7x1bNgJq2RhDJXQxGJmQpPcL0_vj-fk';
+    const EDGE_URL = SUPABASE_URL + '/functions/v1/tour-media';
+
+    let currentAlbum = null;
+    let currentMedia = [];
+    let lightboxIndex = -1;
+
+    // Escape HTML to prevent XSS
+    function escHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // Pre-fill date from URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasDirectLink = urlParams.get('date') && urlParams.get('code');
+    if (urlParams.get('date')) document.getElementById('tourDate').value = urlParams.get('date');
+    if (urlParams.get('code')) document.getElementById('bookingCode').value = urlParams.get('code');
+    // Auto-search if both params present (direct link from email/SMS)
+    if (hasDirectLink) {
+        // Hide search form when coming from direct link
+        document.getElementById('searchCard').style.display = 'none';
+        window.addEventListener('load', () => searchGallery());
+    }
+
+    async function searchGallery() {
+        const date = document.getElementById('tourDate').value;
+        const code = document.getElementById('bookingCode').value.trim();
+
+        if (!date || !code) {
+            showMessage('Inserisci sia la data che il codice prenotazione.', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('btnSearch');
+        btn.disabled = true;
+        btn.textContent = 'Ricerca...';
+        document.getElementById('messageArea').innerHTML = '';
+        document.getElementById('albumArea').innerHTML = '';
+        document.getElementById('galleryArea').innerHTML = '<div class="spinner"></div>';
+
+        try {
+            const resp = await fetch(EDGE_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': SUPABASE_ANON_KEY,
+                },
+                body: JSON.stringify({
+                    action: 'getPublicGallery',
+                    date: date,
+                    bookingCode: code,
+                }),
+            });
+
+            const data = await resp.json();
+
+            if (!data.success) {
+                document.getElementById('galleryArea').innerHTML = '';
+                showMessage(data.error || 'Nessuna galleria trovata', 'error');
+                return;
+            }
+
+            currentAlbum = data.album;
+            currentMedia = data.media || [];
+
+            renderAlbum();
+            renderGallery();
+
+        } catch (err) {
+            document.getElementById('galleryArea').innerHTML = '';
+            showMessage('Errore di connessione. Riprova.', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Cerca foto';
+        }
+    }
+
+    function showMessage(text, type) {
+        document.getElementById('messageArea').innerHTML =
+            `<div class="message ${type}">${text}</div>`;
+    }
+
+    function renderAlbum() {
+        if (!currentAlbum) return;
+        const dateStr = new Date(currentAlbum.date + 'T00:00:00').toLocaleDateString('it-IT', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+
+        document.getElementById('albumArea').innerHTML = `
+            <div class="album-info">
+                <h2>${escHtml(currentAlbum.boatName)}</h2>
+                <div class="meta">
+                    <span>${escHtml(dateStr)}</span>
+                    <span>Turno: ${escHtml(currentAlbum.shift)}</span>
+                    <span>${currentAlbum.mediaCount} file</span>
+                </div>
+                ${currentAlbum.title ? `<p style="margin-top:0.75rem;color:#e2e8f0">${escHtml(currentAlbum.title)}</p>` : ''}
+                ${currentAlbum.description ? `<p style="margin-top:0.5rem;color:#94a3b8;font-size:0.9rem">${escHtml(currentAlbum.description)}</p>` : ''}
+            </div>
+        `;
+    }
+
+    function renderGallery() {
+        if (currentMedia.length === 0) {
+            document.getElementById('galleryArea').innerHTML =
+                '<div class="message info">Nessuna foto disponibile per questo tour.</div>';
+            return;
+        }
+
+        let html = '<div class="gallery-grid">';
+        currentMedia.forEach((m, i) => {
+            const isVideo = m.file_type === 'video';
+            if (isVideo) {
+                html += `
+                    <div class="gallery-item" onclick="openLightbox(${i})">
+                        <div class="video-placeholder">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                            <span style="font-size:0.8rem">${escHtml(m.file_name)}</span>
+                        </div>
+                        <div class="video-badge">Video</div>
+                    </div>`;
+            } else {
+                html += `
+                    <div class="gallery-item" onclick="openLightbox(${i})">
+                        <img src="${m.viewUrl || m.r2_url || ''}" alt="${escHtml(m.file_name)}" loading="lazy" />
+                    </div>`;
+            }
+        });
+        html += '</div>';
+        document.getElementById('galleryArea').innerHTML = html;
+    }
+
+    function openLightbox(index) {
+        lightboxIndex = index;
+        updateLightbox();
+        document.getElementById('lightbox').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox(e) {
+        if (e && e.target !== document.getElementById('lightbox') &&
+            !e.target.classList.contains('lightbox-close')) return;
+        document.getElementById('lightbox').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    function updateLightbox() {
+        const m = currentMedia[lightboxIndex];
+        if (!m) return;
+        const url = m.viewUrl || m.r2_url || '';
+        const isVideo = m.file_type === 'video';
+        const hasPrev = lightboxIndex > 0;
+        const hasNext = lightboxIndex < currentMedia.length - 1;
+
+        let html = `
+            <button class="lightbox-close" onclick="closeLightbox(event)">&times;</button>
+            <a class="lightbox-download" href="${url}" download="${escHtml(m.file_name)}" target="_blank">
+                &#x2B07; Scarica
+            </a>
+        `;
+
+        if (hasPrev) html += `<button class="lightbox-nav prev" onclick="event.stopPropagation(); navLightbox(-1)">&lsaquo;</button>`;
+        if (hasNext) html += `<button class="lightbox-nav next" onclick="event.stopPropagation(); navLightbox(1)">&rsaquo;</button>`;
+
+        if (isVideo) {
+            html += `<video src="${url}" controls autoplay style="max-width:95vw;max-height:90vh" onclick="event.stopPropagation()"></video>`;
+        } else {
+            html += `<img src="${url}" alt="${escHtml(m.file_name)}" onclick="event.stopPropagation()" />`;
+        }
+
+        html += `<div class="lightbox-info">${lightboxIndex + 1} / ${currentMedia.length} &middot; ${escHtml(m.file_name)}</div>`;
+        document.getElementById('lightbox').innerHTML = html;
+    }
+
+    function navLightbox(dir) {
+        lightboxIndex = Math.max(0, Math.min(currentMedia.length - 1, lightboxIndex + dir));
+        updateLightbox();
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        if (document.getElementById('lightbox').style.display === 'none') return;
+        if (e.key === 'Escape') closeLightbox({ target: document.getElementById('lightbox') });
+        if (e.key === 'ArrowLeft') navLightbox(-1);
+        if (e.key === 'ArrowRight') navLightbox(1);
+    });
+
+    // Enter key on inputs triggers search
+    document.getElementById('bookingCode').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchGallery();
+    });
+</script>
+
+</body>
+</html>
