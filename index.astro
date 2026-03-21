@@ -1,0 +1,184 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const lang = 'it';
+---
+
+<Layout
+  title="Foto del tuo Tour - Sea Tour Gallipoli"
+  description="Visualizza e scarica le foto del tuo tour in barca con Sea Tour Gallipoli"
+  lang={lang}
+  canonicalPath="/gallery/"
+  breadcrumbs={[
+    { label: 'Home', href: '/' },
+    { label: 'Foto Tour' },
+  ]}
+>
+  <section class="pt-24 lg:pt-28 pb-12 lg:pb-20 bg-sea-50 min-h-screen">
+    <div class="max-w-5xl mx-auto px-4">
+      <div class="text-center mb-8">
+        <h1 class="font-[Poppins] text-3xl sm:text-4xl font-bold text-sea-900 mb-3">Foto del tuo Tour</h1>
+        <p class="text-sea-600">Rivivi i momenti del tuo tour in barca</p>
+      </div>
+
+      <!-- Search form -->
+      <div class="bg-white rounded-2xl shadow-sm border border-sea-200 p-6 mb-6" id="searchCard">
+        <h2 class="text-lg font-semibold text-sea-800 mb-4">Cerca le tue foto</h2>
+        <div class="flex flex-wrap gap-4 items-end">
+          <div class="flex-1 min-w-[200px]">
+            <label for="tourDate" class="block text-sm text-sea-600 mb-1 font-medium">Data del tour</label>
+            <input type="date" id="tourDate" class="w-full px-4 py-3 rounded-lg border border-sea-300 bg-white text-sea-900 focus:outline-none focus:ring-2 focus:ring-sea-500 focus:border-sea-500" />
+          </div>
+          <div class="flex-1 min-w-[200px]">
+            <label for="bookingCode" class="block text-sm text-sea-600 mb-1 font-medium">Codice prenotazione</label>
+            <input type="text" id="bookingCode" placeholder="Es. 123456" maxlength="10" class="w-full px-4 py-3 rounded-lg border border-sea-300 bg-white text-sea-900 placeholder:text-sea-400 focus:outline-none focus:ring-2 focus:ring-sea-500 focus:border-sea-500" />
+          </div>
+          <div>
+            <button id="btnSearch" onclick="searchGallery()" class="px-6 py-3 bg-sea-600 hover:bg-sea-700 text-white font-semibold rounded-lg transition-colors min-w-[160px] disabled:opacity-50 disabled:cursor-not-allowed">
+              Cerca foto
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="messageArea"></div>
+      <div id="albumArea"></div>
+      <div id="galleryArea"></div>
+
+      <div class="text-center mt-10 text-sea-500 text-sm">
+        <p>Hai bisogno di aiuto?
+          <a href="https://wa.me/393518119050" class="text-green-600 font-semibold hover:underline">WhatsApp</a>
+          o chiama il <a href="tel:+390832041010" class="text-sea-700 font-semibold hover:underline">0832 041010</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="fixed inset-0 z-[1000] bg-black/95 items-center justify-center p-4" style="display:none" onclick="closeLightbox(event)"></div>
+
+  <style>
+    /* Messages */
+    .gal-msg { padding: 1rem 1.5rem; border-radius: 0.75rem; margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .gal-msg.error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .gal-msg.info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    /* Album info */
+    .gal-album { background: white; border: 1px solid #bae6fd; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .gal-album h2 { font-size: 1.3rem; color: #0c4a6e; margin-bottom: 0.5rem; font-weight: 700; }
+    .gal-album .meta { color: #64748b; font-size: 0.9rem; }
+    .gal-album .meta span { margin-right: 1rem; }
+    /* Grid */
+    .gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.75rem; }
+    @media (max-width: 640px) { .gal-grid { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; } }
+    .gal-item { position: relative; border-radius: 0.75rem; overflow: hidden; aspect-ratio: 1; cursor: pointer; border: 2px solid transparent; transition: border-color 0.2s, transform 0.2s; }
+    .gal-item:hover { border-color: #0ea5e9; transform: scale(1.02); }
+    .gal-item img { width: 100%; height: 100%; object-fit: cover; }
+    .gal-item .vbadge { position: absolute; top: 0.5rem; right: 0.5rem; background: rgba(0,0,0,0.7); color: white; padding: 0.2rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; }
+    .gal-item .vph { width: 100%; height: 100%; background: #e0f2fe; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #0284c7; }
+    .gal-item .vph svg { width: 3rem; height: 3rem; margin-bottom: 0.5rem; }
+    /* Lightbox */
+    #lightbox img, #lightbox video { max-width: 95vw; max-height: 90vh; object-fit: contain; border-radius: 0.5rem; }
+    .lb-x { position: absolute; top: 1rem; right: 1rem; z-index: 10; background: none; border: none; color: white; font-size: 2rem; cursor: pointer; }
+    .lb-dl { position: absolute; top: 1rem; left: 1rem; z-index: 10; background: rgba(255,255,255,0.15); border: none; color: white; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem; }
+    .lb-dl:hover { background: rgba(255,255,255,0.25); }
+    .lb-n { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1); border: none; color: white; font-size: 2.5rem; padding: 0.5rem 1rem; cursor: pointer; border-radius: 0.5rem; }
+    .lb-n:hover { background: rgba(255,255,255,0.2); }
+    .lb-n.p { left: 0.5rem; }
+    .lb-n.n { right: 0.5rem; }
+    .lb-i { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 0.5rem 1.5rem; border-radius: 0.5rem; color: #94a3b8; font-size: 0.85rem; white-space: nowrap; }
+    /* Spinner */
+    .gal-spin { width: 2.5rem; height: 2.5rem; border: 3px solid #bae6fd; border-top-color: #0284c7; border-radius: 50%; animation: gspin 0.8s linear infinite; margin: 3rem auto; }
+    @keyframes gspin { to { transform: rotate(360deg); } }
+  </style>
+
+  <script is:inline>
+    const SUPABASE_URL = 'https://okehfnlwahhqhmjejcfy.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rZWhmbmx3YWhocWhtamVqY2Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAxMTU2MDgsImV4cCI6MjA4NTY5MTYwOH0.6htRxYXc9cqOFVdvc2PR2y8X8Gg3npJ16a49mpKJ5qA';
+    const EDGE_URL = SUPABASE_URL + '/functions/v1/tour-media';
+    let currentAlbum = null, currentMedia = [], lightboxIndex = -1;
+
+    function escHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasDirectLink = urlParams.get('date') && urlParams.get('code');
+    if (urlParams.get('date')) document.getElementById('tourDate').value = urlParams.get('date');
+    if (urlParams.get('code')) document.getElementById('bookingCode').value = urlParams.get('code');
+    if (hasDirectLink) {
+      document.getElementById('searchCard').style.display = 'none';
+      window.addEventListener('load', () => searchGallery());
+    }
+
+    async function searchGallery() {
+      const date = document.getElementById('tourDate').value;
+      const code = document.getElementById('bookingCode').value.trim();
+      if (!date || !code) { showMsg('Inserisci sia la data che il codice prenotazione.', 'error'); return; }
+      const btn = document.getElementById('btnSearch');
+      btn.disabled = true; btn.textContent = 'Ricerca...';
+      document.getElementById('messageArea').innerHTML = '';
+      document.getElementById('albumArea').innerHTML = '';
+      document.getElementById('galleryArea').innerHTML = '<div class="gal-spin"></div>';
+      try {
+        const resp = await fetch(EDGE_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+          body: JSON.stringify({ action: 'getPublicGallery', date, bookingCode: code }),
+        });
+        const data = await resp.json();
+        if (!data.success) { document.getElementById('galleryArea').innerHTML = ''; showMsg(data.error || 'Nessuna galleria trovata', 'error'); return; }
+        currentAlbum = data.album; currentMedia = data.media || [];
+        renderAlbum(); renderGallery();
+      } catch (err) {
+        document.getElementById('galleryArea').innerHTML = '';
+        showMsg('Errore di connessione. Riprova.', 'error');
+      } finally { btn.disabled = false; btn.textContent = 'Cerca foto'; }
+    }
+
+    function showMsg(t, type) { document.getElementById('messageArea').innerHTML = '<div class="gal-msg '+type+'">'+t+'</div>'; }
+
+    function renderAlbum() {
+      if (!currentAlbum) return;
+      const ds = new Date(currentAlbum.date + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('albumArea').innerHTML =
+        '<div class="gal-album"><h2>'+escHtml(currentAlbum.boatName)+'</h2><div class="meta"><span>'+escHtml(ds)+'</span><span>Turno: '+escHtml(currentAlbum.shift)+'</span><span>'+currentAlbum.mediaCount+' file</span></div>'
+        +(currentAlbum.title ? '<p style="margin-top:0.75rem">'+escHtml(currentAlbum.title)+'</p>' : '')
+        +(currentAlbum.description ? '<p style="margin-top:0.5rem;color:#64748b;font-size:0.9rem">'+escHtml(currentAlbum.description)+'</p>' : '')
+        +'</div>';
+    }
+
+    function renderGallery() {
+      if (currentMedia.length === 0) { document.getElementById('galleryArea').innerHTML = '<div class="gal-msg info">Nessuna foto disponibile.</div>'; return; }
+      let h = '<div class="gal-grid">';
+      currentMedia.forEach(function(m, i) {
+        if (m.file_type === 'video') {
+          h += '<div class="gal-item" onclick="openLB('+i+')"><div class="vph"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span style="font-size:0.8rem">'+escHtml(m.file_name)+'</span></div><div class="vbadge">Video</div></div>';
+        } else {
+          h += '<div class="gal-item" onclick="openLB('+i+')"><img src="'+(m.viewUrl||m.r2_url||'')+'" alt="'+escHtml(m.file_name)+'" loading="lazy" /></div>';
+        }
+      });
+      h += '</div>';
+      document.getElementById('galleryArea').innerHTML = h;
+    }
+
+    function openLB(i) { lightboxIndex = i; updLB(); document.getElementById('lightbox').style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+    function closeLightbox(e) { if (e && e.target !== document.getElementById('lightbox') && !e.target.classList.contains('lb-x')) return; document.getElementById('lightbox').style.display = 'none'; document.body.style.overflow = ''; }
+    function updLB() {
+      const m = currentMedia[lightboxIndex]; if (!m) return;
+      const u = m.viewUrl || m.r2_url || '';
+      let h = '<button class="lb-x" onclick="closeLightbox(event)">&times;</button><a class="lb-dl" href="'+u+'" download="'+escHtml(m.file_name)+'" target="_blank">&#x2B07; Scarica</a>';
+      if (lightboxIndex > 0) h += '<button class="lb-n p" onclick="event.stopPropagation();navLB(-1)">&lsaquo;</button>';
+      if (lightboxIndex < currentMedia.length - 1) h += '<button class="lb-n n" onclick="event.stopPropagation();navLB(1)">&rsaquo;</button>';
+      if (m.file_type === 'video') h += '<video src="'+u+'" controls autoplay style="max-width:95vw;max-height:90vh" onclick="event.stopPropagation()"></video>';
+      else h += '<img src="'+u+'" alt="'+escHtml(m.file_name)+'" onclick="event.stopPropagation()" />';
+      h += '<div class="lb-i">'+(lightboxIndex+1)+' / '+currentMedia.length+' &middot; '+escHtml(m.file_name)+'</div>';
+      document.getElementById('lightbox').innerHTML = h;
+    }
+    function navLB(d) { lightboxIndex = Math.max(0, Math.min(currentMedia.length-1, lightboxIndex+d)); updLB(); }
+    document.addEventListener('keydown', function(e) {
+      if (document.getElementById('lightbox').style.display === 'none') return;
+      if (e.key === 'Escape') closeLightbox({target:document.getElementById('lightbox')});
+      if (e.key === 'ArrowLeft') navLB(-1);
+      if (e.key === 'ArrowRight') navLB(1);
+    });
+    document.getElementById('bookingCode').addEventListener('keypress', function(e) { if (e.key === 'Enter') searchGallery(); });
+  </script>
+</Layout>
